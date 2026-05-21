@@ -295,6 +295,20 @@ The current file is <i>'{this.FileInfo.FileName}'</i>.
         /// </summary>
         public void MarkdownViewerCommand()
         {
+            if (!com.insanitydesign.MarkdownViewerPlusPlus.Helper.WebView2RuntimeChecker.IsAvailable())
+            {
+                if (com.insanitydesign.MarkdownViewerPlusPlus.Helper.WebView2RuntimeChecker.ShowMissingDialog(null))
+                {
+                    try
+                    {
+                        System.Diagnostics.Process.Start(
+                            com.insanitydesign.MarkdownViewerPlusPlus.Helper.WebView2RuntimeChecker.GetDownloadUrl());
+                    }
+                    catch { }
+                }
+                return;
+            }
+
             bool visibility = !this.renderer.Visible;
             ToggleToolbarIcon(visibility);
             //Show
@@ -303,7 +317,7 @@ The current file is <i>'{this.FileInfo.FileName}'</i>.
                 UpdateEditorInformation();
                 Update(true, true);
                 Editor.SetFocus(true);
-            }            
+            }
         }
 
         /// <summary>

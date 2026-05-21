@@ -1,191 +1,103 @@
-﻿using System;
+using System;
 using System.IO;
-using Svg;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Net;
-using System.Threading;
-using TheArtOfDev.HtmlRenderer.Core.Entities;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using com.insanitydesign.MarkdownViewerPlusPlus.Core.Helper;
 using static com.insanitydesign.MarkdownViewerPlusPlus.MarkdownViewer;
 
-/// <summary>
-/// 
-/// </summary>
 namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
 {
     /// <summary>
-    /// 
+    /// Renderer subclass that wires a WebView2Panel as the markdown preview surface.
     /// </summary>
     public class MarkdownViewerRenderer : AbstractRenderer
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        public MarkdownViewerHtmlPanel markdownViewerHtmlPanel;
+        public WebView2Panel webViewPanel;
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="markdownViewer"></param>
-        public MarkdownViewerRenderer(MarkdownViewer markdownViewer) : base(markdownViewer)
-        {
-        }
+        public MarkdownViewerRenderer(MarkdownViewer markdownViewer) : base(markdownViewer) { }
 
-        /// <summary>
-        /// 
-        /// </summary>
         protected override void Init()
         {
             base.Init();
-            //
-            this.markdownViewerHtmlPanel = new MarkdownViewerHtmlPanel();
-            //Add a custom image loader
-            this.markdownViewerHtmlPanel.ImageLoad += OnImageLoad;
-            //Add to view
-            this.Controls.Add(this.markdownViewerHtmlPanel);
-            this.Controls.SetChildIndex(this.markdownViewerHtmlPanel, 0);
+            this.webViewPanel = new WebView2Panel { Dock = DockStyle.Fill };
+            this.Controls.Add(this.webViewPanel);
+            this.Controls.SetChildIndex(this.webViewPanel, 0);
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="text"></param>
-        /// <param name="fileInfo"></param>
         public override void Render(string text, FileInformation fileInfo)
         {
             base.Render(text, fileInfo);
-            this.markdownViewerHtmlPanel.Text = BuildHtml(ConvertedText, fileInfo.FileName);
+            _ = this.webViewPanel.SetMarkdownHtmlAsync(this.ConvertedText);
         }
 
-        /// <summary>
-        /// Scroll the rendered panel vertically based on the given ration
-        /// taken from Notepad++
-        /// </summary>
-        /// <param name="scrollRatio"></param>
         public override void ScrollByRatioVertically(double scrollRatio)
         {
-            this.markdownViewerHtmlPanel.ScrollByRatioVertically(scrollRatio);
+            _ = this.webViewPanel.ScrollByRatioAsync(scrollRatio);
         }
 
-        /// <summary>
-        /// Custom renderer for SVG images in the markdown as not supported natively.
-        /// @see https://htmlrenderer.codeplex.com/wikipage?title=Rendering%20SVG%20images
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="imageLoadEvent"></param>
-        protected void OnImageLoad(object sender, HtmlImageLoadEventArgs imageLoadEvent)
+        protected override async void exportAsPDFMenuItem_Click(object sender, EventArgs e)
         {
+            var dlg = new SaveFileDialog
+            {
+                FileName = Path.GetFileNameWithoutExtension(this.FileInfo.FileName) + ".pdf",
+                InitialDirectory = this.markdownViewer.Notepad.GetCurrentDirectory(),
+                Filter = "PDF files (*.pdf)|*.pdf|All files (*.*)|*.*"
+            };
+            if (dlg.ShowDialog() != DialogResult.OK) return;
+
             try
             {
-                //Get some file information
-                string src = imageLoadEvent.Src;
-                Uri uri = new Uri(src);
-                string extension = Path.GetExtension(src);
+                var settings = this.webViewPanel.CreatePrintSettings();
+                var opts = this.markdownViewer.Options;
 
-                //Check if local file or web resource
-                switch (uri.Scheme.ToLowerInvariant())
+                settings.Orientation = opts.pdfOrientation == PdfOrientation.Portrait
+                    ? CoreWebView2PrintOrientation.Portrait
+                    : CoreWebView2PrintOrientation.Landscape;
+
+                SetPageSize(settings, opts.pdfPageSize);
+
+                int[] margins = opts.GetMargins();
+                settings.MarginLeft = margins[0] / 25.4;
+                settings.MarginTop = margins[1] / 25.4;
+                settings.MarginRight = margins[2] / 25.4;
+                settings.MarginBottom = margins[3] / 25.4;
+
+                await this.webViewPanel.PrintToPdfAsync(dlg.FileName, settings);
+
+                if (opts.pdfOpenExport)
                 {
-                    case "file":
-                        //In case of a local file -> Try to load it directly
-                        imageLoadEvent.Handled = true; //Tell the event it was handled, so no error border is drawn
-                        ThreadPool.QueueUserWorkItem(state => LoadImageFromFile(src, imageLoadEvent));
-                        break;
-                    case "http":
-                    case "https":
-                        //For web resources check extension and parameter, to fetch from e.g. "badge" creating sources
-                        if ((extension != null && extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
-                            || uri.ToString().Contains("svg="))
-                        {
-                            //In case of a web resource file -> Load async
-                            using (WebClient webClient = new WebClient())
-                            {
-                                imageLoadEvent.Handled = true; //Tell the event it was handled, so no error border is drawn
-                                webClient.DownloadDataCompleted += (downloadSender, downloadEvent) => { OnDownloadDataCompleted(downloadEvent, imageLoadEvent); };
-                                webClient.DownloadDataAsync(uri);
-                            }
-                        }
-                        break;
+                    System.Diagnostics.Process.Start(dlg.FileName);
                 }
-
             }
-            catch
+            catch (Exception ex)
             {
+                MessageBox.Show("PDF export failed: " + ex.Message, "MarkdownViewer++ Next",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="src"></param>
-        /// <param name="imageLoadEvent"></param>
-        protected void LoadImageFromFile(string src, HtmlImageLoadEventArgs imageLoadEvent)
+        private static void SetPageSize(CoreWebView2PrintSettings settings, PdfPageSize size)
         {
-            try
+            switch (size)
             {
-                Uri uri = new Uri(src);
-                //Try to load the file as Image from file
-                //Remove the scheme first
-                string srcWithoutScheme = src;
-                int i = srcWithoutScheme.IndexOf(':');
-                if (i > 0) srcWithoutScheme = srcWithoutScheme.Substring(i + 1).TrimStart('/');
-                //If not absolute, add the current file path
-                if (!Path.IsPathRooted(srcWithoutScheme))
-                {
-                    uri = new Uri(@"file:///" + this.FileInfo.FileDirectory + "/" + srcWithoutScheme);
-                }
-
-                //For SVG images: Convert to Bitmap
-                string extension = Path.GetExtension(src);
-                if (extension != null && extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
-                {
-                    ConvertSvgToBitmap(SvgDocument.Open<SvgDocument>(uri.LocalPath), imageLoadEvent);
-                }
-                else
-                {
-                    //Load uri, 8, 1
-                    imageLoadEvent.Callback((Bitmap)Image.FromFile(uri.LocalPath, true));
-                }
-            }
-            catch { } //Not able to handle, refer back to orginal process
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="svgDocument"></param>
-        /// <param name="imageLoadEvent"></param>
-        protected Bitmap ConvertSvgToBitmap(SvgDocument svgDocument, HtmlImageLoadEventArgs imageLoadEvent)
-        {
-            Bitmap svgImage = new Bitmap((int)svgDocument.Width, (int)svgDocument.Height, PixelFormat.Format32bppArgb);
-            svgDocument.Draw(svgImage);
-            imageLoadEvent.Callback(svgImage);
-            imageLoadEvent.Handled = true;
-            return svgImage;
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="downloadEvent"></param>
-        /// <param name="imageLoadEvent"></param>
-        protected void OnDownloadDataCompleted(DownloadDataCompletedEventArgs downloadEvent, HtmlImageLoadEventArgs imageLoadEvent)
-        {
-            using (MemoryStream stream = new MemoryStream(downloadEvent.Result))
-            {
-                ConvertSvgToBitmap(SvgDocument.Open<SvgDocument>(stream), imageLoadEvent);
+                case PdfPageSize.Letter: settings.PageWidth = 8.5;   settings.PageHeight = 11.0;  break;
+                case PdfPageSize.Legal:  settings.PageWidth = 8.5;   settings.PageHeight = 14.0;  break;
+                case PdfPageSize.A3:     settings.PageWidth = 11.69; settings.PageHeight = 16.54; break;
+                case PdfPageSize.A5:     settings.PageWidth = 5.83;  settings.PageHeight = 8.27;  break;
+                case PdfPageSize.A4:
+                default:                 settings.PageWidth = 8.27;  settings.PageHeight = 11.69; break;
             }
         }
 
-        /// <summary>
-        /// Release the custom loader
-        /// </summary>
         protected override void Dispose(bool disposing)
         {
-            if (this.markdownViewerHtmlPanel != null)
+            if (disposing && this.webViewPanel != null)
             {
-                this.markdownViewerHtmlPanel.ImageLoad -= OnImageLoad;
+                this.webViewPanel.Dispose();
             }
             base.Dispose(disposing);
         }
     }
 }
+

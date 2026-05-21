@@ -1,5 +1,5 @@
 ﻿using Kbg.NppPluginNET.PluginInfrastructure;
-using PdfSharp;
+using com.insanitydesign.MarkdownViewerPlusPlus.Core.Helper;
 using System;
 using System.IO;
 using System.Linq;
@@ -52,11 +52,11 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus
             /// <summary>
             /// 
             /// </summary>
-            public PageOrientation pdfOrientation;
+            public PdfOrientation pdfOrientation;
             /// <summary>
-            /// 
+            ///
             /// </summary>
-            public PageSize pdfPageSize;
+            public PdfPageSize pdfPageSize;
             /// <summary>
             /// 
             /// </summary>
@@ -215,8 +215,8 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus
             Options options = new Options()
             {
                 inclNewFiles = true,
-                pdfOrientation = PageOrientation.Portrait,
-                pdfPageSize = PageSize.A4,
+                pdfOrientation = PdfOrientation.Portrait,
+                pdfPageSize = PdfPageSize.A4,
                 synchronizeScrolling = false,
                 margins = "5,5,5,5",
                 pdfOpenExport = false,

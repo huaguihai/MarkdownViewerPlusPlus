@@ -9,15 +9,12 @@ using System.Drawing.Imaging;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using Outlook = Microsoft.Office.Interop.Outlook;
 using static com.insanitydesign.MarkdownViewerPlusPlus.Windows.WindowsMessage;
-using System.Drawing.Printing;
-using TheArtOfDev.HtmlRenderer.PdfSharp;
 using System.Xml.Linq;
-using PdfSharp.Pdf;
 using System.IO;
 using System.Net;
 using com.insanitydesign.MarkdownViewerPlusPlus.Helper;
+using com.insanitydesign.MarkdownViewerPlusPlus.Core.Helper;
 using static com.insanitydesign.MarkdownViewerPlusPlus.MarkdownViewer;
 using Markdig;
 using System.Text.RegularExpressions;
@@ -67,7 +64,7 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
         /// <summary>
         /// 
         /// </summary>
-        protected MarkdownPipeline markdownPipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+        protected MarkdownPipeline markdownPipeline = MarkdownPipelineFactory.CreateDefault();
 
         /// <summary>
         /// 
@@ -182,25 +179,8 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
         /// <returns></returns>
         protected string BuildHtml(string html = "", string title = "")
         {
-            //
-            if (title == "") title = this.assemblyTitle;
-            //
-            return $@"
-<!DOCTYPE html>
-<html>
-    <head>
-        <meta charset=""UTF-8"" />
-        <meta name=""author"" content=""{this.assemblyTitle}"" />
-        <title>{title}</title>
-        <style type=""text/css"">
-            {this.getCSS()}
-        </style>
-      </head>
-    <body>
-        {html}
-    </body>
-</html>
-            ";
+            if (string.IsNullOrEmpty(title)) title = this.assemblyTitle;
+            return HtmlTemplateBuilder.BuildStandalone(title, getCSS(), html);
         }
 
         /// <summary>
@@ -210,37 +190,12 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
         /// <param name="e"></param>
         protected virtual void sendAsTextMail_Click(object sender, EventArgs e)
         {
-            //Double-check
-            if (IsOutlookInstalled())
-            {
-                Outlook.Application outlook = new Outlook.Application();
-                Outlook.MailItem message = (Outlook.MailItem)outlook.CreateItem(Outlook.OlItemType.olMailItem);
-                //
-                message.Subject = this.FileInfo.FileName;
-                message.BodyFormat = Outlook.OlBodyFormat.olFormatPlain;
-                message.Body = RawText;
-                message.Display();
-            }
+            // Outlook integration temporarily disabled in the Next fork (re-enabled before 1.0).
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
         protected virtual void sendAsHTMLMail_Click(object sender, EventArgs e)
         {
-            //Double-check
-            if (IsOutlookInstalled())
-            {
-                Outlook.Application outlook = new Outlook.Application();
-                Outlook.MailItem message = (Outlook.MailItem)outlook.CreateItem(Outlook.OlItemType.olMailItem);
-                //
-                message.Subject = this.FileInfo.FileName;
-                message.BodyFormat = Outlook.OlBodyFormat.olFormatHTML;
-                message.HTMLBody = BuildHtml(ConvertedText, this.FileInfo.FileName);
-                message.Display(true);
-            }
+            // Outlook integration temporarily disabled in the Next fork (re-enabled before 1.0).
         }
 
         /// <summary>
@@ -286,37 +241,8 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
         /// <param name="e"></param>
         protected virtual void exportAsPDFMenuItem_Click(object sender, EventArgs e)
         {
-            //Save!
-            SaveFileDialog saveFileDialog = new SaveFileDialog();
-            //Default name of the file is the editor file name
-            saveFileDialog.FileName = Path.GetFileNameWithoutExtension(this.FileInfo.FileName) + ".pdf";
-            //The current path
-            saveFileDialog.InitialDirectory = this.markdownViewer.Notepad.GetCurrentDirectory();
-            //
-            saveFileDialog.Filter = "PDF files (*.pdf)|*.pdf|All files (*.*)|*.*";
-            //
-            if (saveFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                //Build a config based on made settings
-                PdfGenerateConfig pdfConfig = new PdfGenerateConfig();
-                pdfConfig.PageOrientation = this.markdownViewer.Options.pdfOrientation;
-                pdfConfig.PageSize = this.markdownViewer.Options.pdfPageSize;
-                //Set margins
-                int[] margins = this.markdownViewer.Options.GetMargins();
-                pdfConfig.MarginLeft = MilimiterToPoint(margins[0]);
-                pdfConfig.MarginTop = MilimiterToPoint(margins[1]);
-                pdfConfig.MarginRight = MilimiterToPoint(margins[2]);
-                pdfConfig.MarginBottom = MilimiterToPoint(margins[3]);
-                //Generate PDF and save
-                PdfDocument pdf = PdfGenerator.GeneratePdf(BuildHtml(ConvertedText, this.FileInfo.FileName), pdfConfig, PdfGenerator.ParseStyleSheet(this.getCSS()));
-                pdf.Save(saveFileDialog.FileName);
-
-                //Open if requested
-                if (this.markdownViewer.Options.pdfOpenExport)
-                {
-                    Process.Start(saveFileDialog.FileName);
-                }
-            }
+            // Base implementation: PDF export is provided by MarkdownViewerRenderer via WebView2.
+            MessageBox.Show("PDF export is not supported by this renderer.", "MarkdownViewer++");
         }
 
         /// <summary>
@@ -379,15 +305,7 @@ namespace com.insanitydesign.MarkdownViewerPlusPlus.Forms
         /// <returns></returns>
         public bool IsOutlookInstalled()
         {
-            try
-            {
-                if (Type.GetTypeFromProgID("Outlook.Application") != null)
-                {
-                    return true;
-                }
-            }
-            catch { }
-
+            // Outlook integration temporarily disabled in the Next fork.
             return false;
         }
 
