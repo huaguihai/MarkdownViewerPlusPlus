@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <OutputType>Library</OutputType>
     <RootNamespace>com.insanitydesign.MarkdownViewerPlusPlus</RootNamespace>
-    <AssemblyName>MarkdownViewerPlusPlus</AssemblyName>
+    <AssemblyName>MarkdownViewerPlusPlusNext</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <Platforms>AnyCPU;x86;x64</Platforms>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
