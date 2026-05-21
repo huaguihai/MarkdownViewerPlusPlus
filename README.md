@@ -1,5 +1,24 @@
-# MarkdownViewerPlusPlus [![Build status](https://ci.appveyor.com/api/projects/status/jkuuth039vioms74?svg=true)](https://ci.appveyor.com/project/nea/markdownviewerplusplus) [![GitHub license](https://img.shields.io/github/license/nea/MarkdownViewerPlusPlus.svg)](https://github.com/nea/MarkdownViewerPlusPlus/blob/master/LICENSE.md) [![GitHub (pre-)release](https://img.shields.io/badge/release-0.8.2-yellow.svg)](https://github.com/nea/MarkdownViewerPlusPlus/releases/tag/0.8.2) [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.me/insanitydesign)
-A Notepad++ Plugin to view a Markdown file rendered on-the-fly
+# MarkdownViewer++ Next
+
+[![Build](https://github.com/huaguihai/MarkdownViewerPlusPlus/actions/workflows/build.yml/badge.svg)](https://github.com/huaguihai/MarkdownViewerPlusPlus/actions/workflows/build.yml) [![GitHub license](https://img.shields.io/github/license/huaguihai/MarkdownViewerPlusPlus.svg)](LICENSE.md)
+
+A Notepad++ plugin that renders Markdown on-the-fly using a real browser engine.
+
+> **Fork notice**: This is an actively maintained fork of [nea/MarkdownViewerPlusPlus](https://github.com/nea/MarkdownViewerPlusPlus), which has been unmaintained since 2018. Renamed to **MarkdownViewer++ Next**. The DLL is named differently so it can coexist with the original install.
+
+## What's new in 0.9.0
+
+- 🚀 Renderer switched from HtmlRenderer to **WebView2** (Edge Chromium kernel)
+- ✅ GFM tables, task lists, strikethrough — finally rendered correctly
+- ✅ **Mermaid** diagrams (flowchart, sequence, gantt, …) via embedded `mermaid.js` 11.4
+- ✅ **KaTeX** math formulas (inline `$…$` and block `$$…$$`) via embedded KaTeX 0.16.11
+- ✅ **highlight.js** 11.10 code highlighting (190+ languages)
+- ✅ Markdig upgraded 0.15 → 0.37
+- ✅ PDF export uses the Chromium printer (much better fidelity than PDFsharp)
+- ⚠️ Requires Microsoft Edge **WebView2 Runtime** (ships free with Windows 10 1803+ and Windows 11; older systems: [download](https://developer.microsoft.com/en-us/microsoft-edge/webview2/))
+- ⚠️ Outlook email integration temporarily disabled (to be restored before 1.0)
+
+See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
 
 ## Features
 * Dockable panel (toggle) with a rendered HTML of the currently selected file/tab
