@@ -13,6 +13,13 @@
     <LangVersion>9.0</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ProjectGuid>{E56F6E12-089C-40ED-BCFD-923E5FA121A1}</ProjectGuid>
+    <!-- Force low ImageBase so Notepad++ can LoadLibrary the mixed-mode DLL on all
+         Windows versions. DllExport rewrites IL after link, and some toolchains
+         produce broken relocations when the original DLL is at the default
+         0x180000000 (HIGH_ENTROPY_VA) base. Matching nea/0.8.2's 0x400000 base
+         is known to load fine. -->
+    <BaseAddress>0x10000000</BaseAddress>
+    <HighEntropyVA>false</HighEntropyVA>
   </PropertyGroup>
 
   <ItemGroup>
