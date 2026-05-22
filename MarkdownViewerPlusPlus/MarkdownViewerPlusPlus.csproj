@@ -44,6 +44,27 @@
     <None Include="Resources\*.bmp" />
   </ItemGroup>
 
-  <Import Project="$(MSBuildProjectDirectory)\PluginInfrastructure\DllExport\NppPlugin.DllExport.targets" Condition="'$(OS)' == 'Windows_NT' AND Exists('$(MSBuildProjectDirectory)\PluginInfrastructure\DllExport\NppPlugin.DllExport.targets')" />
+  <UsingTask TaskName="NppPlugin.DllExport.MSBuild.DllExportTask"
+             AssemblyFile="$(MSBuildProjectDirectory)\PluginInfrastructure\DllExport\NppPlugin.DllExport.MSBuild.dll"
+             Condition="'$(OS)' == 'Windows_NT'" />
+
+  <Target Name="NppDllExport"
+          AfterTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' AND Exists('$(MSBuildProjectDirectory)\PluginInfrastructure\DllExport\NppPlugin.DllExport.MSBuild.dll')">
+    <NppPlugin.DllExport.MSBuild.DllExportTask
+      Platform="$(Platform)"
+      PlatformTarget="$(PlatformTarget)"
+      CpuType="$(CpuType)"
+      EmitDebugSymbols="$(DebugSymbols)"
+      Timeout="$(DllExportTimeout)"
+      KeyContainer="$(KeyContainerName)$(AssemblyKeyContainerName)"
+      KeyFile="$(KeyOriginatorFile)"
+      ProjectDirectory="$(MSBuildProjectDirectory)"
+      InputFileName="$(TargetPath)"
+      FrameworkPath="$(TargetedFrameworkDir);$(TargetFrameworkDirectory)"
+      LibToolPath=""
+      LibToolDllPath=""
+      SdkPath="$(SDK40ToolsPath)" />
+  </Target>
 
 </Project>
