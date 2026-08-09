@@ -1,6 +1,6 @@
 # MarkdownViewer++ Next
 
-[![Build](https://github.com/huaguihai/MarkdownViewerPlusPlus/actions/workflows/build.yml/badge.svg)](https://github.com/huaguihai/MarkdownViewerPlusPlus/actions/workflows/build.yml) [![GitHub license](https://img.shields.io/github/license/huaguihai/MarkdownViewerPlusPlus.svg)](LICENSE.md)
+[![Build](https://github.com/guihai24/MarkdownViewerPlusPlus/actions/workflows/build.yml/badge.svg)](https://github.com/guihai24/MarkdownViewerPlusPlus/actions/workflows/build.yml) [![GitHub license](https://img.shields.io/github/license/guihai24/MarkdownViewerPlusPlus.svg)](LICENSE.md)
 
 A Notepad++ plugin that renders Markdown on-the-fly using a real browser engine.
 
